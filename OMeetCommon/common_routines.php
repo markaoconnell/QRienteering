@@ -52,7 +52,7 @@ function get_web_page_header($paragraph_style, $table_style, $form_style, $use_f
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-  <meta content="text/html; charset=ISO-8859-1"
+  <meta content="text/html; charset=UTF-8"
  http-equiv="content-type">
   <title>{$page_title}</title>
   <meta content="Mark O'Connell" name="author">

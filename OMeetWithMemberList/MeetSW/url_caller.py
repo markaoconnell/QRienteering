@@ -66,7 +66,7 @@ class url_caller(LongRunningClass):
         output = cpe.output
     
       if (self.debug):
-        print("Command output is: " + output.decode("utf-8"))
+        print("Command output is: " + output.decode("utf-8", errors="ignore"))
     
       decoded_output = output.decode("utf-8", errors="ignore")
       found_closing_tag = re.search(r"</html>", decoded_output)
@@ -148,7 +148,7 @@ class url_caller(LongRunningClass):
       match = re.search(r"####,RESULT,(.*)", output)
       if match != None:
           finish_entries = match.group(1).split(",")
-          name = base64.standard_b64decode(finish_entries[0]).decode("utf-8")
+          name = base64.standard_b64decode(finish_entries[0]).decode("utf-8", errors="ignore")
           if (user_info.get_lookup_info() == None) or (user_info.get_lookup_info().name != name):
               if user_info.get_lookup_info() == None:
                   registered_user_info = found_user_info(name=name, stick=user_info.stick_number)
@@ -227,7 +227,7 @@ class url_caller(LongRunningClass):
           return (found_user_info(registration_info = registered_stick_msg))
     
       member_elements = member_match.group(1).split(",")
-      found_name = base64.standard_b64decode(member_elements[0]).decode("utf-8")
+      found_name = base64.standard_b64decode(member_elements[0]).decode("utf-8", errors="ignore")
       found_id = member_elements[1]
       found_email = member_elements[2]
       cell_phone = member_elements[3]
