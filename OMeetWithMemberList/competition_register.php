@@ -101,7 +101,7 @@ if ($is_member_registration) {
   }
 ?>
   <p class="title"><u><?php echo $club_name ?> club member registration:</u>
-  <form action="./name_lookup.php">
+  <form action="./name_lookup.php" accept-charset="UTF-8">
   <?php if ($radio_button_string != "") { echo "{$radio_button_string}<p><p>\n"; } ?>
   <p>Lookup by member name:
   <p>First name 
@@ -113,7 +113,7 @@ if ($is_member_registration) {
   <input type="submit" value="Member name lookup">
   </form>
   
-  <form action="./stick_lookup.php">
+  <form action="./stick_lookup.php" accept-charset="UTF-8">
   <br><p><p>Lookup by Si Unit number:
   <input type="text" name="si_stick"><br>
   <input type="hidden" name="key" <?php echo "value=\"{$key}\""; ?> >
@@ -180,7 +180,7 @@ else {
 
 ?>
   <p class="title"><u>Non-<?php echo $club_name; ?> club member registration:</u>
-  <form action="./add_safety_info.php">
+  <form action="./add_safety_info.php" accept-charset="UTF-8">
   <p>What is your name?<br>
   <p>First name 
   <input type="text" name="competitor_first_name" <?php echo $presupplied_first_name; ?>><br>
