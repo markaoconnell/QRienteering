@@ -80,7 +80,7 @@ foreach ($event_list as $this_event) {
       $max_score = $course_properties[$MAX_SCORE_FIELD];
     }
     
-    $results_array = get_course_results_as_array($this_event, $key, $one_course, $score_course, $max_score);
+    $results_array = get_course_results_as_array($this_event, $key, $one_course, $score_course, $max_score, array());
     #$output_string .= "<p>Processing {$readable_course_name} with " . count($results_array) . " finishers\n";
     foreach ($results_array as $this_result) {
       // For now, only look at people orienteering with a SI unit, no QRienteering
@@ -210,7 +210,9 @@ foreach ($event_list as $this_event) {
               $start_time_for_parsing = str_replace(".", ":", $registration_info["start_time"]);
               $unfinished_competitor_start_seconds = simple_time_to_seconds($start_time_for_parsing);
 	      // $error_string .= "<p>{$unfinished_competitor_name} has start of {$unfinished_competitor_start_seconds}\n";
-	      if ($unfinished_competitor_start_seconds != -1) {
+	      // Treat a start time of 0 as a sentinel to use the last_start instead - sometimes it is easier to put in a zero as the start rather than
+	      // leaving the field blank.
+	      if (($unfinished_competitor_start_seconds != -1) && ($unfinished_competitor_start_seconds != 0)) {
                 $unfinished_competitor_time = $award_time_seconds - $unfinished_competitor_start_seconds;
 		$start_time_output = $start_time_for_parsing;
 	      }
@@ -337,7 +339,7 @@ if (!$suppress_errors && (count($incomplete_entry_hash) > 0)) {
   $incomplete_entry_string .= "</table><p><p>\n";
 }
 
-echo get_web_page_header(true, false, false);
+echo get_web_page_header(true, false, false, true);
 
 if (($error_string != "") && !$suppress_errors) {
   echo $error_string;

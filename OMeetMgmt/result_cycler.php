@@ -31,11 +31,12 @@ if (!file_exists($courses_path)) {
 
 set_timezone($key);
 
-$lines_to_show = isset($_GET["lines_to_show"]) ? $_GET["lines_to_show"] : 15;
-$columns = isset($_GET["columns"]) ? $_GET["columns"] : 2;
-$time_delay = isset($_GET["time_delay"]) ? $_GET["time_delay"] : 30;  # Delay in seconds before moving to next results
+$lines_to_show = isset($_GET["lines_to_show"]) ? $_GET["lines_to_show"] : (isset($_COOKIE["lines_to_show"]) ? $_COOKIE["lines_to_show"] : 15);
+$columns = isset($_GET["columns"]) ? $_GET["columns"] : (isset($_COOKIE["columns"]) ? $_COOKIE["columns"] : 2);
+$time_delay = isset($_GET["time_delay"]) ? $_GET["time_delay"] : (isset($_COOKIE["time_delay"]) ? $_COOKIE["time_delay"] : 30);  # Delay in seconds before moving to next results
 $initial_run = isset($_GET["initial_run"]);
 $initialize_list_to_show = isset($_GET["initialize_list_to_show"]);
+$save_value_cookies = isset($_GET["save_value_cookies"]);
 $show_by = isset($_GET["show_by"]) ? $_GET["show_by"] : "course"; // Assuming showing by course if not set
 $show_by_course = ($show_by == "course");
 $show_by_class = ($show_by == "class");
@@ -69,9 +70,10 @@ if ($initial_run) {
   $output .= "<input type=hidden name=key value=\"{$key}\">\n";
   $output .= "<input type=hidden name=event value=\"{$event}\">\n";
   $output .= "<input type=hidden name=initialize_list_to_show value=\"yes\">\n";
-  $output .= "<p>Number of columns of output: <input type=text name=columns value=2>\n";
-  $output .= "<p>Number of lines of output: <input type=text name=lines_to_show value=15>\n";
-  $output .= "<p>Seconds of delay between refreshes: <input type=text name=time_delay value=30>\n";
+  $output .= "<input type=hidden name=save_value_cookies value=\"yes\">\n";
+  $output .= "<p>Number of columns of output: <input type=text name=columns value={$columns}>\n";
+  $output .= "<p>Number of lines of output: <input type=text name=lines_to_show value={$lines_to_show}>\n";
+  $output .= "<p>Seconds of delay between refreshes: <input type=text name=time_delay value={$time_delay}>\n";
   if (event_is_using_nre_classes($event, $key)) {
     $output .= "<p>Show by <input type=radio name=show_by value=course " . ($show_by_course ? "checked" : "") . ">" .
 		  " course or <input type=radio name=show_by value=class " . ($show_by_class ? "checked" : "") . "> class\n";
@@ -101,6 +103,15 @@ if ($initial_run) {
   $output .= "<p></form>\n";
 }
 else {
+  if ($save_value_cookies) {
+    $current_time = time();
+    $cookie_path = isset($_SERVER["REQUEST_URI"]) ? dirname(dirname($_SERVER["REQUEST_URI"])) : "";
+
+    setcookie("columns", $columns, $current_time + 86400 * 365, $cookie_path);
+    setcookie("lines_to_show", $lines_to_show, $current_time + 86400 * 365, $cookie_path);
+    setcookie("time_delay", $time_delay, $current_time + 86400 * 365, $cookie_path);
+  }
+
   $things_to_show = array();
   if ($show_by_course) {
     if ($initialize_list_to_show) {
@@ -206,12 +217,20 @@ function get_column_data($prior_page_end) {
   $header_info = get_column_headers($thing_to_show);
   $score_course = $header_info[1];
   $max_score = $header_info[2];
+  $combo_course = $header_info[3];
+  if ($combo_course) {
+    $combo_course_list = $header_info[4];
+  }
+  else {
+    $combo_course_list = array();
+  }
+
   $current_output = array();
   $current_output = array_merge($current_output, $header_info[0]);
   $current_lines += count($header_info[0]);
 
   if ($show_by_course) {
-    $results_array = get_course_results_as_array($event, $key, $thing_to_show, $score_course, $max_score);
+    $results_array = get_course_results_as_array($event, $key, $thing_to_show, $score_course, $max_score, $combo_course_list);
   }
   elseif ($show_by_class) {
     $results_array = get_class_results_as_array($event, $key, $thing_to_show, $score_course, $max_score);
@@ -243,13 +262,20 @@ function get_column_data($prior_page_end) {
         $header_info = get_column_headers($thing_to_show);
 	$score_course = $header_info[1];
 	$max_score = $header_info[2];
+	$combo_course = $header_info[3];
+	if ($combo_course) {
+          $combo_course_list = $header_info[4];
+        }
+	else {
+          $combo_course_list = array();
+        }
 
         $current_output[] = "<td></td><td></td><td></td><td></td>\n";
         $current_output = array_merge($current_output, $header_info[0]);
 	$current_lines += count($header_info[0]) + 1;
 
         if ($show_by_course) {
-          $results_array = get_course_results_as_array($event, $key, $thing_to_show, $score_course, $max_score);
+          $results_array = get_course_results_as_array($event, $key, $thing_to_show, $score_course, $max_score, $combo_course_list);
         }
         elseif ($show_by_class) {
           $results_array = get_class_results_as_array($event, $key, $thing_to_show, $score_course, $max_score);
@@ -320,7 +346,7 @@ function get_column_data($prior_page_end) {
 
 function get_column_headers($thing_to_show) {
   global $course_list, $courses_path, $things_to_show, $show_by_course, $show_by_class, $classification_info;
-  global $TYPE_FIELD, $SCORE_O_COURSE, $MAX_SCORE_FIELD;
+  global $TYPE_FIELD, $COMBO_COURSE, $SCORE_O_COURSE, $MAX_SCORE_FIELD, $COMBO_COURSE_LIST;
   global $color_mapping_hash;
 
   if ($show_by_course) {
@@ -338,11 +364,18 @@ function get_column_headers($thing_to_show) {
   }
   $course_properties = get_course_properties("{$courses_path}/{$course_to_show}");
   $score_course = (isset($course_properties[$TYPE_FIELD]) && ($course_properties[$TYPE_FIELD] == $SCORE_O_COURSE));
+  $combo_course = (isset($course_properties[$TYPE_FIELD]) && ($course_properties[$TYPE_FIELD] == $COMBO_COURSE));
   $max_score = 0;
   $label_points_column = "";
   if ($score_course) {
     $max_score = $course_properties[$MAX_SCORE_FIELD];
     $label_points_column = "Pts";
+  }
+  if ($combo_course) {
+    $base_course_list = get_combo_courses($courses_path, $course_properties[$COMBO_COURSE_LIST]);
+  }
+  else {
+    $base_course_list = array();
   }
 
   # Include the header
@@ -362,7 +395,7 @@ function get_column_headers($thing_to_show) {
   $column_header_output[] = "<td></td><td {$bgcolor}><strong><u>{$column_header}</u></strong></td><td></td><td width=20></td>\n";
   $column_header_output[] = "<td><strong>Pl</strong></td><td><strong>Name</strong></td><td><strong>Time</strong></td><td><strong>{$label_points_column}</strong></td>\n";
 
-  return(array($column_header_output, $score_course, $max_score));
+  return(array($column_header_output, $score_course, $max_score, $combo_course, $base_course_list));
 }
 
 ?>

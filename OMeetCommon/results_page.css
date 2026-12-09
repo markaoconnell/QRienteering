@@ -4,6 +4,7 @@
     --accent-red: #bc202e;
     --bg-color: #ffffff;
     --text-color: #333333;
+    --link-color: #800080;
     --border-color: #00000022;
     --border-radius: 0.5rem;
 }
@@ -63,6 +64,20 @@ p {
 strong {
     font-weight: 600;
     color: var(--accent-red);
+}
+
+input[type=submit] {
+    background-color: deepskyblue;
+    color: white;
+    border: none;
+    border-radius: 18px;
+    padding: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    font-size: 12pt;
+    margin-top: 10px;
+    max-width: 325px;
+    cursor: pointer;
 }
 
 /* Table styling */
@@ -131,9 +146,33 @@ td:nth-child(3) {
     text-align: center;
 }
 
+th:nth-child(4),
+td:nth-child(4) {
+    width: 6rem;
+    text-align: center;
+}
+
+th:nth-child(5),
+td:nth-child(5) {
+    width: 6rem;
+    text-align: center;
+}
+
+th:nth-child(6),
+td:nth-child(6) {
+    width: 6rem;
+    text-align: center;
+}
+
+th:nth-child(7),
+td:nth-child(7) {
+    width: 6rem;
+    text-align: center;
+}
+
 /* Links */
 a {
-    color: var(--primary-color);
+    color: var(--link-color);
     text-decoration: none;
 }
 
@@ -165,6 +204,7 @@ a:hover {
         --accent-red: #e63946;
         --bg-color: #1a1a1a;
         --text-color: #e0e0e0;
+        --link-color: #800080;
         --border-color: #ffffff22;
     }
 

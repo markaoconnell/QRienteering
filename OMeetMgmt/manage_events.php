@@ -22,9 +22,15 @@ function is_event_recently_closed($filename) {
 function name_to_registration_link($event_id) {
   global $base_path, $key, $base_path_for_links;
   $event_fullname = file_get_contents("{$base_path}/{$event_id}/description");
+  if (preregistrations_allowed($event_id, $key)) {
+    $preregistration_checkin_link = "<li><a href=\"{$base_path_for_links}/OMeetWithMemberList/checkin_preregistered.php?key={$key}&event={$event_id}\">Preregistered competitor checkin</a>";
+  }
+  else {
+    $preregistration_checkin_link = "";
+  }
   return ("<li>{$event_fullname}<ul><li><a href={$base_path_for_links}/OMeetRegistration/register.php?event={$event_id}&key={$key}>BYOM Registration</a>" .
                                    "<li><a href={$base_path_for_links}/OMeetWithMemberList/competition_register.php?key={$key}&event={$event_id}&member=1>Member meet Registration</a>" .
-                                   "<li><a href={$base_path_for_links}/OMeetWithMemberList/competition_register.php?key={$key}&event={$event_id}>Non-member meet Registration</a></ul>\n");
+				   "<li><a href={$base_path_for_links}/OMeetWithMemberList/competition_register.php?key={$key}&event={$event_id}>Non-member meet Registration</a>{$preregistration_checkin_link}</ul>\n");
 }
 
 function name_to_results_link($event_id) {
@@ -59,6 +65,12 @@ function name_to_remove_course_link($event_id) {
   return ("<li><a href={$base_path_for_links}/OMeetMgmt/remove_course_from_event.php?event={$event_id}&key={$key}>Remove course from {$event_fullname} (or undo prior removal)</a>\n");
 }
 
+function name_to_registration_mgmt_link($event_id) {
+  global $base_path, $key, $base_path_for_links;
+  $event_fullname = file_get_contents("{$base_path}/{$event_id}/description");
+  return ("<li><a href={$base_path_for_links}/OMeetMgmt/manage_course_registration.php?event={$event_id}&key={$key}>Manage course registration status for {$event_fullname}</a>\n");
+}
+
 function name_to_clone_course_link($event_id) {
   global $base_path, $key, $base_path_for_links;
   $event_fullname = file_get_contents("{$base_path}/{$event_id}/description");
@@ -69,7 +81,7 @@ function name_to_download_links($event_id) {
   global $base_path, $key, $base_path_for_links;
   $event_fullname = file_get_contents("{$base_path}/{$event_id}/description");
   if (event_is_using_nre_classes($event_id, $key)) {
-    $ousa_results_download_link = "<a href=\"{$base_path_for_links}/OMeetMgmt/download_results_ousacsv.php?event={$event_id}&key={$key}\"> OUSA NRE results </a> / ";
+    $ousa_results_download_link = "<a href=\"{$base_path_for_links}/OMeetMgmt/download_ousa_collect_length_and_climb.php?event={$event_id}&key={$key}\"> OUSA NRE results </a> / ";
   }
   else {
     $ousa_results_download_link = "";
@@ -144,6 +156,7 @@ $add_course_links = array_map("name_to_add_course_link", $open_event_list);
 $add_course_links2 = array_map("name_to_clone_course_link", $closed_event_list);
 $manage_event_links = array_map("name_to_manage_event_link", $open_event_list);
 $remove_course_links = array_map("name_to_remove_course_link", $open_event_list);
+$registration_mgmt_links = array_map("name_to_registration_mgmt_link", $open_event_list);
 $open_event_result_links = array_map("name_to_results_link", $open_event_list);
 $qrcode_links = array_map("name_to_get_qrcodes_link", $open_event_list);
 $closed_event_result_links = array_map("name_to_results_link", $closed_event_list);
@@ -184,6 +197,9 @@ echo "\n-->\n";
   }
   if (count($open_event_list) > 0) {
     echo "<ul><li>Remove courses\n<ul>\n" .  implode("\n", $remove_course_links) . "</ul></ul>\n";
+  }
+  if (count($open_event_list) > 0) {
+    echo "<ul><li>Registration management\n<ul>\n" .  implode("\n", $registration_mgmt_links) . "</ul></ul>\n";
   }
 ?>
 
@@ -227,6 +243,7 @@ echo "\n-->\n";
   </ul>
 
 <li> <a href=<?php echo "./combine_results.php?key={$key}" ?>>Finish time predictions (useful for awards)</a>
+<li> <a href=<?php echo "./combine_event_courses.php?key={$key}" ?>>Chase start times (especially for multi-course events)</a>
 <li> <a href=<?php echo "./finish_event.php?key={$key}" ?>>Close / Reopen an event</a>
 </ol>
 

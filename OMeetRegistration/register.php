@@ -106,7 +106,7 @@ $courses_array = array_diff($courses_array, array(".", "..")); // Remove the ann
 echo "<p>\n";
 
 echo "<p>Registration for orienteering event: " . file_get_contents("{$base_path}/{$event}/description") . "\n<br>";
-echo "<form action=\"./register_competitor.php\">\n";
+echo "<form action=\"./register_competitor.php\" accept-charset=\"UTF-8\">\n";
 
 if ($registration_info_supplied) {
   $escaped_name = "{$registration_info["first_name"]} {$registration_info["last_name"]}";

@@ -40,6 +40,11 @@ if (file_exists("{$competitor_path}/self_reported")) {
 $using_si_timing = file_exists("{$competitor_path}/si_stick");
 set_timezone($key);
 
+$course = file_get_contents("{$competitor_path}/course");
+if (!file_exists("{$courses_path}/{$course}/controls.txt")) {
+  error_and_exit("<p>ERROR: Cannot show punches for course \"" . ltrim($course, "0..9-") . "\", switch competitor to different course to show / edit punches.\n");
+}
+
 $splits_array = get_splits_as_array($competitor, $event, $key, true);
 
 $start_time = $splits_array["start"];
@@ -98,8 +103,6 @@ else {
 $unpunched_qr_start = ((($start_time + $start_time_adjustment) == 0) && !$using_si_timing);
 
 $competitor_name = file_get_contents("{$competitor_path}/name");
-
-$course = file_get_contents("{$competitor_path}/course");
 $control_list = read_controls("{$courses_path}/{$course}/controls.txt");
 
 $course_properties = get_course_properties("{$courses_path}/{$course}");
@@ -230,7 +233,9 @@ foreach ($controls_found as $this_control) {
       $output_string .= "<td>" . ($this_control["raw_time"] - $start_time - $start_time_adjustment) . "</td></tr>\n";
     }
 
-    $control_num_on_course++;
+    if ($control_list[$control_num_on_course][0] == $control_id) {
+      $control_num_on_course++;
+    }
  }
  else {
     $output_string .= "<tr><td>-</td><td>" . $control_id . "</td>";
@@ -285,8 +290,7 @@ if ($allow_editing) {
   $course_list = scandir($courses_path);
   $course_list = array_diff($course_list, array(".", ".."));
 
-  $course_list = array_filter($course_list, function ($elt) use ($courses_path) { return (!file_exists("{$courses_path}/{$elt}/removed") &&
-	                                                                                  !file_exists("{$courses_path}/{$elt}/no_registrations")); });
+  $course_list = array_filter($course_list, function ($elt) use ($courses_path) { return (!file_exists("{$courses_path}/{$elt}/removed")); });
 
   $change_course_string = implode("\n", array_map(function ($elt) { return "<li><input type=radio name=new_course value=\"{$elt}\"> " . ltrim($elt, "0..9-"); }, $course_list));
   $output_string .= "<p>Add additional control - format is control_id, time (seconds since start): <input type=text name=\"additional\">\n";

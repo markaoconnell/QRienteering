@@ -72,6 +72,7 @@ function get_splits_output($competitor_id, $event, $key, $final_results_line) {
   $cumulative_time = array();
   $controls_found = array();
   $prior_control_time = $start_time;
+  $prior_control = "start";
   $forgiven_time = 0;
   $total_score = 0;
   $i = 0;
@@ -80,9 +81,9 @@ function get_splits_output($competitor_id, $event, $key, $final_results_line) {
     $controls_found[$i] = $control_info_array[1];
     $time_at_control[$i] = $control_info_array[0];
     $split_times[$i] = $time_at_control[$i] - $prior_control_time;
-    if (isset($untimed_controls_for_course[$control_info_array[1]])) {
+    if (isset($untimed_controls_for_course["{$prior_control}-{$control_info_array[1]}"])) {
       // This is an untimed control - eliminate this split unless it is more than the maximum allowed
-      $maximum_forgiven_time = $untimed_controls_for_course[$control_info_array[1]];
+      $maximum_forgiven_time = $untimed_controls_for_course["{$prior_control}-{$control_info_array[1]}"];
       if ($split_times[$i] <= $maximum_forgiven_time) {
 	$forgiven_time += $split_times[$i];
         $split_times[$i] = 0;
@@ -94,6 +95,7 @@ function get_splits_output($competitor_id, $event, $key, $final_results_line) {
     }
     $cumulative_time[$i] = $time_at_control[$i] - $start_time - $forgiven_time;
     $prior_control_time = $time_at_control[$i];
+    $prior_control = $controls_found[$i];
     $i++;
   }
   $finish_time = file_get_contents("{$controls_found_path}/finish");
@@ -245,10 +247,11 @@ function get_splits_dnf($competitor, $event, $key) {
   
   $control_num_on_course = 0;
   $control_unique_counter = 0;
+  $last_punched_control_on_course = -1;
   foreach ($controls_found as $this_control) {
     $control_unique_counter++;
     $control_id = $this_control["control_id"];
-  
+
     // The runner may have missed this control - let it be edited
     while (isset($missed_controls_positions_hash[$control_num_on_course]) && ($control_num_on_course < count($control_list))) {
       $output_string .= "<tr><td>" . ($control_num_on_course + 1) . "</td><td>" . $control_list[$control_num_on_course][0] . "</td>";
@@ -262,15 +265,25 @@ function get_splits_dnf($competitor, $event, $key) {
     }
   
     // is the punched control on the course at all?
+    $punch_start_color = "";
+    $punch_end_color = "";
     if (isset($controls_hash[$control_id])) {
+      // See if we are at the next control on the course - if not, it is an out of order punch, so color code it red
+      if ($control_id != $control_list[$control_num_on_course][0]) {
+        $punch_start_color = "<font color=\"red\">";
+        $punch_end_color = "</font>";
+      }
+      else {
+        $control_num_on_course++;
+      }
+
       // For a butterfly course, the control may appear at multiple places - show them all
-      $output_string .= "<tr><td>" . implode(",", array_map(function ($elt) { return ($elt + 1); }, $controls_hash[$control_id])) .
-                                                                                      "</td><td>" . $control_id . "</td>";
+      $output_string .= "<tr><td>{$punch_start_color}" . implode(",", array_map(function ($elt) { return ($elt + 1); }, $controls_hash[$control_id])) .
+                                                                                      "{$punch_end_color}</td><td>" . $control_id . "</td>";
       $output_string .= "<td>" . formatted_time($this_control["split_time"]) . "</td>\n";
       $output_string .= "<td>" . formatted_time($this_control["cumulative_time"]) . "</td>\n";
       $output_string .="<td>" . format_split_time($this_control["raw_time"], $using_si_timing, false) . "</td></tr>\n";
   
-      $control_num_on_course++;
    }
    else {
       $output_string .= "<tr><td>-</td><td>" . $control_id . "</td>";
@@ -372,6 +385,7 @@ function get_splits_as_array($competitor_id, $event, $key, $include_all = 'false
   $controls_found = array();
   $control_times_array = array();
   $prior_control_time = $start_time;
+  $prior_control = "start";
   $forgiven_time = 0;
   $total_score = 0;
   $i = 0;
@@ -380,9 +394,9 @@ function get_splits_as_array($competitor_id, $event, $key, $include_all = 'false
     $controls_found[$i] = $control_info_array[1];
     $time_at_control[$i] = $control_info_array[0];
     $split_times[$i] = $time_at_control[$i] - $prior_control_time;
-    if (isset($untimed_controls_for_course[$control_info_array[1]])) {
+    if (isset($untimed_controls_for_course["{$prior_control}-{$control_info_array[1]}"])) {
       // This is an untimed control - eliminate this split unless it is more than the maximum allowed
-      $maximum_forgiven_time = $untimed_controls_for_course[$control_info_array[1]];
+      $maximum_forgiven_time = $untimed_controls_for_course["{$prior_control}-{$control_info_array[1]}"];
       if ($split_times[$i] <= $maximum_forgiven_time) {
 	$forgiven_time += $split_times[$i];
         $split_times[$i] = 0;
@@ -402,6 +416,7 @@ function get_splits_as_array($competitor_id, $event, $key, $include_all = 'false
     $control_times_array[] = $control_entry;
 
     $prior_control_time = $time_at_control[$i];
+    $prior_control = $control_info_array[1];
     $i++;
   }
   if (file_exists("{$controls_found_path}/finish")) {
@@ -486,6 +501,7 @@ function get_splits_for_download($competitor_id, $event, $key) {
 
   $control_times_array = array();
   $prior_control_time = $start_time;
+  $prior_control = "start";
   $total_score = 0;
   $forgiven_time = 0;
   $i = 0;
@@ -501,9 +517,9 @@ function get_splits_for_download($competitor_id, $event, $key) {
     if ($control_info_array[1] == $control_list[$next_control][0]) {
 //      echo "Good: {$control_info_array[1]} equals {$control_list[$next_control][0]}, i is {$i}, next_control is {$next_control}\n";  // Remove
       $this_split = $control_info_array[0] - $prior_control_time;
-      if (isset($untimed_controls_for_course[$control_info_array[1]])) {
+      if (isset($untimed_controls_for_course["{$prior_control}-{$control_info_array[1]}"])) {
         // This is an untimed control - eliminate this split unless it is more than the maximum allowed
-        $maximum_forgiven_time = $untimed_controls_for_course[$control_info_array[1]];
+        $maximum_forgiven_time = $untimed_controls_for_course["{$prior_control}-{$control_info_array[1]}"];
         if ($this_split <= $maximum_forgiven_time) {
 	  $forgiven_time += $this_split;
           $this_split = 0;
@@ -526,6 +542,7 @@ function get_splits_for_download($competitor_id, $event, $key) {
       $control_times_array[] = $control_entry;
 
       $prior_control_time = $control_info_array[0];
+      $prior_control = $control_info_array[1];
       $i++;
     }
     else {
@@ -538,9 +555,9 @@ function get_splits_for_download($competitor_id, $event, $key) {
           $control_was_punched = true;
 
           $this_split = $later_control_info[0] - $prior_control_time;
-          if (isset($untimed_controls_for_course[$later_control_info[1]])) {
+          if (isset($untimed_controls_for_course["{$prior_control}-{$later_control_info[1]}"])) {
             // This is an untimed control - eliminate this split unless it is more than the maximum allowed
-            $maximum_forgiven_time = $untimed_controls_for_course[$later_control_info[1]];
+            $maximum_forgiven_time = $untimed_controls_for_course["{$prior_control}-{$later_control_info[1]}"];
             if ($this_split <= $maximum_forgiven_time) {
               $forgiven_time += $this_split;
               $this_split = 0;
@@ -563,6 +580,7 @@ function get_splits_for_download($competitor_id, $event, $key) {
           $control_times_array[] = $control_entry;
 
 	  $prior_control_time = $later_control_info[0];
+	  $prior_control = $later_control_info[1];
 
 	  // Move on to the next control which was punched after this one
 	  $i = $j + 1;

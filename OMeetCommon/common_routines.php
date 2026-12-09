@@ -21,6 +21,12 @@ function set_page_title($new_title) {
   $page_title = $new_title;
 }
 
+$style_page = "styles";
+function set_style_page($new_style_page) {
+  global $style_page;
+  $style_page = $new_style_page;
+}
+
 function find_get_key_or_empty_string($parameter_name) {
   return(isset($_GET[$parameter_name]) ? $_GET[$parameter_name] : "");
 }
@@ -36,23 +42,17 @@ function set_redirect($redirection_string) {
 }
 
 // Print out the default headers
-function get_web_page_header($paragraph_style, $table_style, $form_style) {
-  global $bg_color, $page_title, $font_color_override, $redirect;
+function get_web_page_header($paragraph_style, $table_style, $form_style, $use_fancy_tables = false) {
+  global $bg_color, $page_title, $font_color_override, $redirect, $style_page;
 
   // Choose stylesheet: results_page.css for results page, otherwise styles.css
-  $current_script = basename(isset($_SERVER['PHP_SELF']) ? $_SERVER['PHP_SELF'] : "");
-  if ($current_script === 'view_results.php') {
-    $stylesheet_link = '<link rel="stylesheet" href="../OMeetCommon/results_page.css">';
-  }
-  else {
-    $stylesheet_link = '<link rel="stylesheet" href="../OMeetCommon/styles.css">';
-  }
+  $stylesheet_link = "<link rel=\"stylesheet\" href=\"../OMeetCommon/{$style_page}.css\">";
 
   $headers_to_show = <<<END_OF_HEADERS
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-  <meta content="text/html; charset=ISO-8859-1"
+  <meta content="text/html; charset=utf-8"
  http-equiv="content-type">
   <title>{$page_title}</title>
   <meta content="Mark O'Connell" name="author">
@@ -78,7 +78,7 @@ END_OF_HEADERS;
     $headers_to_show .= get_paragraph_style_header();
   }
 
-  if ($table_style) {
+  if ($table_style && !$use_fancy_tables) {
     $headers_to_show .= get_table_style_header();
   }
 
@@ -137,13 +137,6 @@ function get_bg_color_element($bg_color) {
 
 // get table style elements
 function get_table_style_header() {
-  // If we're on the results page we already include a dedicated stylesheet
-  // (results_page.css) from the page header; avoid duplicating it here.
-  $current_script = basename(isset($_SERVER['PHP_SELF']) ? $_SERVER['PHP_SELF'] : "");
-  if ($current_script === 'view_results.php') {
-    return "";
-  }
-
   // Old inline table styling for non-results pages.
   if (is_mobile()) {
     return "<style>\n td {\nfont-size: 200%;\n}\n th {\n font-size: 220%;\n}\ntable, th, td {\n border-collapse: collapse;\n border: 1px solid lightgray;\n }\n</style>\n";
@@ -322,8 +315,8 @@ function clear_stick_xlation($event, $key, $stick) {
   }
 }
 
-// Format returned is a hash of course (e.g. 01-White) to list of controls (e.g. 101:60,105:60) meaning control 101 is untimed (max 60s),
-// control 105 is also untimed (max 60s), etc.
+// Format returned is a hash of course (e.g. 01-White) to list of controls (e.g. 101-102:60,105-154:60) meaning leg 101 -> 102 is untimed (max 60s),
+// leg 105 -> 154 is also untimed (max 60s), etc.
 function get_untimed_controls($event, $key) {
   $untimed_controls = array();
   $event_path = get_event_path($event, $key);

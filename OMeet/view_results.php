@@ -36,6 +36,12 @@ $only_return_course_list = ($only_course_list != "");
 
 $show_school_and_club_flag = isset($_GET["show_school_and_club"]) ? $_GET["show_school_and_club"] : "";
 $show_school_and_club = ($show_school_and_club_flag != "");
+$show_age_flag = isset($_GET["show_age"]) ? $_GET["show_age"] : "";
+$show_stick_flag = isset($_GET["show_stick"]) ? $_GET["show_stick"] : "";
+$show_age = ($show_age_flag != "");
+$show_stick = ($show_stick_flag != "");
+$show_delta_flag = isset($_GET["show_delta"]) ? $_GET["show_delta"] : "";
+$show_delta = ($show_delta_flag != "");
 
 if (!key_is_valid($key)) {
   error_and_exit("Unknown key \"$key\", are you using an authorized link?\n");
@@ -123,18 +129,7 @@ foreach ($course_list as $one_course) {
 
     $is_combo_course = (isset($course_properties[$TYPE_FIELD]) && ($course_properties[$TYPE_FIELD] == $COMBO_COURSE));
     if ($is_combo_course) {
-      $all_courses = scandir($courses_path);
-      $all_courses = array_diff($all_courses, array(".", ".."));
-      $specified_courses = explode(",", $course_properties[$COMBO_COURSE_LIST]);
-      // Convert the specified courses list, which is just the human readable name, into the full name which is used as the unique identifier
-      $base_course_list = array();
-      foreach ($all_courses as $course_unique_name) {
-	foreach ($specified_courses as $base_course) {
-          if (ltrim($course_unique_name, "0..9-") == $base_course) {
-            $base_course_list[] = $course_unique_name;
-	  }
-	}
-      }
+      $base_course_list = get_combo_courses($courses_path, $course_properties[$COMBO_COURSE_LIST]);
     }
     else {
       $base_course_list = array();
@@ -144,7 +139,7 @@ foreach ($course_list as $one_course) {
       $results_string .= get_csv_results($event, $key, $one_course, "", $score_course, $max_score, $base_course_list);
     }
     else {
-      $results_string .= get_results_as_string($event, $key, $one_course, "", $score_course, $max_score, $base_course_list, $show_school_and_club);
+      $results_string .= get_results_as_string($event, $key, $one_course, "", $score_course, $max_score, $base_course_list, $show_school_and_club, $show_age, $show_delta, $show_stick);
     }
   }
 }
@@ -153,6 +148,7 @@ if ($download_csv) {
   $results_string .= "</pre>\n";
 }
 
+set_style_page("results_page");
 echo get_web_page_header(true, true, false);
 echo "<p>Results for: <strong>{$event_name}</strong>\n";
 

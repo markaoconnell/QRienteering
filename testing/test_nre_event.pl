@@ -637,7 +637,7 @@ success();
 # Test 8 - Can we get the IOFXML results?
 
 %TEST_INFO = qw(Testname GetNreIofXMLResults);
-%GET = qw(key UnitTestPlayground);
+%GET = qw(key UnitTestPlayground day_of_event 2026-10-01);
 $GET{"event"} = $event_id;
 
 %COOKIE = ();
@@ -661,8 +661,8 @@ success();
 # Test 9 - Can we get the OUSA results?
 
 %TEST_INFO = qw(Testname GetNreOUSAResults);
-%GET = qw(key UnitTestPlayground);
-$GET{"event"} = $event_id;
+%POST = qw(key UnitTestPlayground);
+$POST{"event"} = $event_id;
 
 %COOKIE = ();
 hashes_to_artificial_file();
