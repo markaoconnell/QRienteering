@@ -134,6 +134,8 @@ if (isset($_GET["remove_preregistrations"]) && ($_GET["remove_preregistrations"]
   }
 }
 
+$header_line_detected = false;
+$is_first_entry = true;
 if (isset($_POST["upload_preregistrants"])) {
   $good_entries = array();
   if ($_FILES["prereg_file"]["size"] > 0) {
@@ -158,7 +160,7 @@ if (isset($_POST["upload_preregistrants"])) {
       $entry_is_ok = true;
       $entry_string = "";
       foreach ($validators as $field_validator) {
-        $current_field = $this_entry[$field_validator["offset"]];
+        $current_field = trim($this_entry[$field_validator["offset"]]);
 	if ($current_field != "") {
 	  $validation_result = $field_validator["validator"]($current_field);
 	  if ($validation_result != "") {
@@ -192,6 +194,15 @@ if (isset($_POST["upload_preregistrants"])) {
       if ($entry_is_ok) {
         $good_entries[] = $entry_string;
       }
+      else {
+        if ($is_first_entry) {
+          // Special case - the preregistration file often has a header line, so ignore validation errors on the first line
+          $error_string = "";
+          $header_line_detected = true;
+        }
+      }
+
+      $is_first_entry = false;
     }
   }
 
@@ -242,7 +253,11 @@ if ($output_string != "") {
   $output_string .= "<hr>\n";
 }
 
-if ($error_string != "") {
+if ($header_line_detected) {
+  $output_string .= "First line of preregistration file detected as header line and ignored, please readjust file if this is incorrect.\n<hr>\n";
+}
+
+if (($error_string != "") && ($error_string != "<p>")) {
   $output_string .= "{$error_string}\n<hr>\n";
 }
 
@@ -272,6 +287,9 @@ $output_string .= "<p>Field order is:\n";
 $output_string .= "<ul><li>First name<li>Last name<li>Course<li>Start Time (HH:MM)<li>E punch id (si unit)<li>cell phone<li>email address\n";
 $output_string .= "<li>orienteering club name<li>presigned waiver (yes or leave blank)<li>year of birth (4 digits)\n";
 $output_string .= "<li>gender (m or f)<li>class (e.g. M55+, F-18, etc)<li>Eligible For Award (y/n)</ul>\n";
+$output_string .= "<p>Acceptable examples:<ul>\n";
+$output_string .= "<li>John,Public<li>John,Public,Green,,2108369<li>John,Public,Green,,2108369,,,,,,<li>John,Public,Red,10:25,2108369,508-555-1212,jp@gmail.com,NEOC,yes,1990,m,M55+,y\n";
+$output_string .= "<li>John,Public,Orange,,2108369,508-555-1212,jp@gmail.com,NEOC,,,,,y</ul>\n";
 $output_string .= "<p>File to upload: \n";
 $output_string .= "<input type=file name=\"prereg_file\" accept=\".csv\">\n";
 if ($preregistration_currently_allowed) {
