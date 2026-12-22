@@ -40,6 +40,7 @@ function name_to_results_link($event_id) {
           "<ul><li><a href={$base_path_for_links}/OMeet/on_course.php?event={$event_id}&key={$key}>Still on course</a>" . 
               "<li><a href={$base_path_for_links}/OMeetMgmt/competitor_info.php?event={$event_id}&key={$key}>" .
 	                                                                                        "Meet Director view of competitors</a>" .
+	      "<li><a href={$base_path_for_links}/OMeetMgmt/team_results.php?event={$event_id}&key={$key}>Team results</a>\n" .
 	      "<li><a href={$base_path_for_links}/OMeetRegistration/self_report_1.php?event={$event_id}&key={$key}>Self report a result</a>\n" .
 	      "<li><a href={$base_path_for_links}/OMeetMgmt/result_cycler.php?event={$event_id}&key={$key}&initial_run=1>Display results (continuous refresh)</a></ul>\n");
 }
@@ -55,6 +56,7 @@ function name_to_manage_event_link($event_id) {
   global $base_path, $key, $base_path_for_links;
   $event_fullname = file_get_contents("{$base_path}/{$event_id}/description");
   return ("<li>{$event_fullname}: <a href={$base_path_for_links}/OMeetMgmt/event_management.php?event={$event_id}&key={$key}>Preregistrations & NRE support</a> / " .
+                                 "<a href={$base_path_for_links}/OMeetMgmt/relay_team_management.php?event={$event_id}&key={$key}>Relay teams</a> / " .
                                  "<a href={$base_path_for_links}/OMeetMgmt/control_xlations.php?event={$event_id}&key={$key}>Control translations</a> / " .
                                  "<a href={$base_path_for_links}/OMeetMgmt/untimed_controls.php?event={$event_id}&key={$key}>Untimed control management</a>\n");
 }
