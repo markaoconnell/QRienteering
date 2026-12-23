@@ -32,7 +32,7 @@ if (isset($_POST["course_info"])) {
 set_timezone($key);
 
 // Do the header line
-$output = "LastName,FirstName,BirthYear,Block,NC,Time,Classifier,ClubName,OUSA_Class,Course,km (len),m (climb),num controls\n";
+$output = "Surname,First name,YB,S,Block,NC,Start,Finish,Time,Classifier,City,Long,Course,km (len),m (climb),Course controls,Place\n";
 
 $course_list = scandir($courses_path);
 $course_list = array_diff($course_list, array(".", ".."));
@@ -82,22 +82,32 @@ foreach ($course_list as $one_course) {
       $last_name = $this_result["competitor_name"];
     }
 
+    $competitor_path = get_competitor_path($this_result["competitor_id"], $event, $key);
+    $start_time = file_get_contents("{$competitor_path}/controls_found/start");
+    $finish_time = file_get_contents("{$competitor_path}/controls_found/finish");
+
     $csv_array = array();
     $csv_array[] = "\"{$last_name}\"";  // Surname
     $csv_array[] = "\"{$first_name}\"";  // First name
     $csv_array[] = $this_result["birth_year"]; // Year of Birth
+    $csv_array[] = $this_result["gender"]; // S (gender)
     $csv_array[] = ""; // Block
     $csv_array[] = ($this_result["competitive_class"] != "") ? "0" : "1"; // NC
+    $csv_array[] = formatted_time_compact($start_time);
+    $csv_array[] = formatted_time_compact($finish_time);
     $csv_array[] = formatted_time_compact($this_result["raw_time"]);
-    $csv_array[] = $this_result["dnf"] ? "2" : "1"; // 2 = DNF, 1 = good, 3 = MP - Classifier
-    $csv_array[] = isset($this_result["club_name"]) ? $this_result["club_name"] : "";  // Club Name
-    $csv_array[] = $this_result["competitive_class"];  // OUSA class
+    $csv_array[] = $this_result["dnf"] ? "2" : "0"; // 2 = DNF, 0 = good, 3 = MP - Classifier
+    $csv_array[] = isset($this_result["club_name"]) ? $this_result["club_name"] : "";  // Club Name, in city column
+    $csv_array[] = $this_result["competitive_class"];  // OUSA class, in Long column
     $csv_array[] = $readable_course_name; // Short course name
     $csv_array[] = $one_course_length;  // km - length
     $csv_array[] = $one_course_climb;  // m - climb
     $csv_array[] = $number_controls;
+    $csv_array[] = $place;
     $winsplits_csv_line = implode(",", $csv_array);
     $output .= "{$winsplits_csv_line}\n";
+
+    $place++;
   }
 }
 
