@@ -86,6 +86,30 @@ foreach ($course_list as $one_course) {
     $start_time = file_get_contents("{$competitor_path}/controls_found/start");
     $finish_time = file_get_contents("{$competitor_path}/controls_found/finish");
 
+    // Attempt to distinguish between a DNF and MSP - apply a few heuristics
+    if ($this_result["dnf"]) {
+      $splits_array = get_splits_for_download($this_result["competitor_id"], $event, $key);
+      $number_controls_visited = 0;
+      foreach ($splits_array["controls"] as $control_visited) {
+        if (!isset($control_visited["missed"])) {
+          $number_controls_visited++;
+	}
+      }
+
+      // Not perfect, but if the competitor visited at least the correct number of controls, then assume one or more of the punches
+      // was incorrect (MSP).
+      // If the competitor visited fewer controls than the course has, then assume they gave up partway (DNF)
+      if ($number_controls_visited >= $number_controls) {
+        $status_on_course = 3;  // MSP
+      }
+      else {
+        $status_on_course = 2;  // DNF
+      }
+    }
+    else {
+      $status_on_course = 0;
+    }
+
     $csv_array = array();
     $csv_array[] = "\"{$last_name}\"";  // Surname
     $csv_array[] = "\"{$first_name}\"";  // First name
@@ -96,7 +120,7 @@ foreach ($course_list as $one_course) {
     $csv_array[] = formatted_time_compact($start_time);
     $csv_array[] = formatted_time_compact($finish_time);
     $csv_array[] = formatted_time_compact($this_result["raw_time"]);
-    $csv_array[] = $this_result["dnf"] ? "2" : "0"; // 2 = DNF, 0 = good, 3 = MP - Classifier
+    $csv_array[] = $status_on_course;
     $csv_array[] = isset($this_result["club_name"]) ? $this_result["club_name"] : "";  // Club Name, in city column
     $csv_array[] = $this_result["competitive_class"];  // OUSA class, in Long column
     $csv_array[] = $readable_course_name; // Short course name
