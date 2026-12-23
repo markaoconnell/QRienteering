@@ -36,11 +36,12 @@ function name_to_registration_link($event_id) {
 function name_to_results_link($event_id) {
   global $base_path, $key, $base_path_for_links;
   $event_fullname = file_get_contents("{$base_path}/{$event_id}/description");
+  $has_teams_file = is_file("${base_path}/{$event_id}/relay_teams.csv");
+  $teams_link = $has_teams_file ? "<li><a href={$base_path_for_links}/OMeetMgmt/team_results.php?event={$event_id}&key={$key}>Team results</a>\n" : "";
   return ("<li><a href={$base_path_for_links}/OMeet/view_results.php?event={$event_id}&key={$key}>Results for {$event_fullname}</a>" . 
           "<ul><li><a href={$base_path_for_links}/OMeet/on_course.php?event={$event_id}&key={$key}>Still on course</a>" . 
-              "<li><a href={$base_path_for_links}/OMeetMgmt/competitor_info.php?event={$event_id}&key={$key}>" .
-	                                                                                        "Meet Director view of competitors</a>" .
-	      "<li><a href={$base_path_for_links}/OMeetMgmt/team_results.php?event={$event_id}&key={$key}>Team results</a>\n" .
+              "<li><a href={$base_path_for_links}/OMeetMgmt/competitor_info.php?event={$event_id}&key={$key}>" .  "Meet Director view of competitors</a>" .
+              $teams_link . 
 	      "<li><a href={$base_path_for_links}/OMeetRegistration/self_report_1.php?event={$event_id}&key={$key}>Self report a result</a>\n" .
 	      "<li><a href={$base_path_for_links}/OMeetMgmt/result_cycler.php?event={$event_id}&key={$key}&initial_run=1>Display results (continuous refresh)</a></ul>\n");
 }

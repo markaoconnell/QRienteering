@@ -1,6 +1,7 @@
 <?php
 require '../OMeetCommon/common_routines.php';
 require '../OMeetCommon/validation_routines.php';
+require '../OMeetMgmt/teams_common.php';
 
 ck_testing();
 
@@ -278,6 +279,12 @@ if (!is_dir($event_path)) {
   error_and_exit("No event directory found.\n");
 }
 
+if (isset($_GET["show_config"])) {
+  $show_config = ($_GET["show_config"] != "");
+}
+else {
+  $show_config = false;
+}
 
 // ------------------------------------------------------------
 // Handle team configuration upload
@@ -289,7 +296,6 @@ if (isset($_POST["upload_relay_teams"])) {
       $_FILES["relay_teams_file"]["error"] != UPLOAD_ERR_OK) {
 
     $error_string .= "<p>There was an error uploading the CSV file.";
-
   }
   else {
 
@@ -298,25 +304,18 @@ if (isset($_POST["upload_relay_teams"])) {
     );
 
     if (count($validation["errors"]) > 0) {
-
       $error_string .= "<p><strong>Team configuration was not saved. " .
                        "Please correct the following errors:</strong>";
 
       $error_string .= "<ul>";
-
       foreach ($validation["errors"] as $error) {
-
         $error_string .= "<li>" . relay_html($error) . "</li>";
-
       }
 
       $error_string .= "</ul>";
-
     }
     else if (count($validation["rows"]) == 0) {
-
       $error_string .= "<p>No team assignments were found in the CSV file.";
-
     }
     else {
 
@@ -330,23 +329,15 @@ if (isset($_POST["upload_relay_teams"])) {
       $temporary_file = tempnam($event_path, ".relay_teams_");
 
       if ($temporary_file === false) {
-
         $error_string .= "<p>Unable to create temporary team configuration file.";
-
       }
       else {
-
         $handle = fopen($temporary_file, "w");
-
         if ($handle === false) {
-
           unlink($temporary_file);
-
           $error_string .= "<p>Unable to open temporary team configuration file.";
-
         }
         else {
-
           // Write named fields, with no header row.
           // Each record is one line, matching event_management.php.
 
@@ -360,35 +351,24 @@ if (isset($_POST["upload_relay_teams"])) {
               "si_unit:{$row["si_unit"]};";
 
             fwrite($handle, $entry_string . "\n");
-
           }
 
           fclose($handle);
 
           if (!rename($temporary_file, $team_file)) {
-
             unlink($temporary_file);
-
             $error_string .= "<p>Unable to save relay team configuration.";
-
           }
           else {
-
             $output_string .= "<p><strong>Relay team configuration successfully uploaded.</strong>";
-
             $output_string .= "<p>Teams: " . $validation["team_count"];
-
             $output_string .= "<p>Competitors: " . $validation["si_count"];
-
             $output_string .= "<p>Legs per class:";
-
             $output_string .= "<ul>";
 
             foreach ($validation["class_leg_counts"] as $class => $legs) {
-
               $output_string .= "<li>" . relay_html($class) .
                                 ": {$legs} legs</li>";
-
             }
 
             $output_string .= "</ul>";
@@ -398,6 +378,24 @@ if (isset($_POST["upload_relay_teams"])) {
       }
     }
   }
+}
+
+function display_teams_config($team_file) {
+  $config = read_relay_team_members($team_file);
+
+  $teams_config_output = "";
+  foreach ($config as $team_key => $team_info) {
+    $teams_info_array = array();
+    $teams_info_array[] = $team_info["class"];
+    $teams_info_array[] = $team_info["team_number"];
+    $teams_info_array[] = $team_info["team_name"];
+    $this_team_info = implode(",", $teams_info_array);
+    foreach ($team_info["members"] as $leg_num => $team_leg_runner) {
+      $teams_config_output .= "<br>{$this_team_info},{$leg_num}," . $team_leg_runner["si_stick"] . "\n";
+    }
+
+  }
+  return($teams_config_output);
 }
 
 
@@ -416,7 +414,11 @@ if ($error_string != "") {
 $team_file = "{$event_path}/relay_teams.csv";
 
 if (file_exists($team_file)) {
-  echo "<p>A relay team configuration currently exists.";
+  echo "<p>A <a href=\"./relay_team_management.php?show_config=1&key={$key}&event={$event}\">relay team configuration</a> currently exists.";
+  if ($show_config) {
+    $team_config_string = display_teams_config($team_file);
+    echo "<hr>{$team_config_string}<hr>\n";
+  }
 }
 else {
   echo "<p>No relay team configuration has been uploaded yet.";

@@ -4,6 +4,7 @@ require '../OMeetCommon/time_routines.php';
 require '../OMeetCommon/nre_routines.php';
 require '../OMeetCommon/results_routines.php';
 require '../OMeetCommon/course_properties.php';
+require '../OMeetMgmt/teams_common.php';
 
 ck_testing();
 
@@ -32,83 +33,6 @@ if (!file_exists($relay_teams_file)) {
  */
 function team_results_html($value) {
   return htmlspecialchars((string)$value, ENT_QUOTES, "UTF-8");
-}
-
-/**
- * Read the named-field, semicolon-delimited relay_teams.csv format.
- * Each non-empty line describes one team member, for example:
- * class:M21;team_number:1;team_name:Fast Runners;leg:1;si_unit:1234567;
- */
-function read_relay_team_members($filename) {
-  $teams = array();
-  $lines = file($filename, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-
-  foreach ($lines as $line_number => $line) {
-    $fields = array();
-    $parts = explode(";", trim($line));
-
-    foreach ($parts as $part) {
-      $part = trim($part);
-      if ($part == "") {
-        continue;
-      }
-
-      $colon = strpos($part, ":");
-      if ($colon === false) {
-        continue;
-      }
-
-      $field_name = trim(substr($part, 0, $colon));
-      $field_value = trim(substr($part, $colon + 1));
-      $fields[$field_name] = $field_value;
-    }
-
-    if (!isset($fields["class"]) || !isset($fields["team_number"]) ||
-        !isset($fields["team_name"]) || !isset($fields["leg"]) ||
-        !isset($fields["si_unit"])) {
-      continue;
-    }
-
-    $class = $fields["class"];
-    $team_number = $fields["team_number"];
-    $leg_number = intval($fields["leg"]);
-    $stick = trim($fields["si_unit"]);
-
-    if ($leg_number <= 0 || $stick == "") {
-      continue;
-    }
-
-    $team_key = $class . "::" . $team_number;
-    if (!isset($teams[$team_key])) {
-      $teams[$team_key] = array(
-        "class" => $class,
-        "team_number" => $team_number,
-        "team_name" => $fields["team_name"],
-        "members" => array()
-      );
-    }
-
-    $teams[$team_key]["members"][$leg_number] = array(
-      "si_stick" => $stick,
-      "competitor_id" => "",
-      "competitor_name" => "",
-      "competitor_path" => "",
-      "dnf" => false,
-      "has_finish" => false,
-      "start_time" => 0,
-      "finish_time" => 0,
-      "completed" => false,
-      "leg_time" => null,
-      "start_error" => ""
-    );
-  }
-
-  foreach ($teams as &$team) {
-    ksort($team["members"], SORT_NUMERIC);
-  }
-  unset($team);
-
-  return $teams;
 }
 
 /**
@@ -182,6 +106,8 @@ foreach ($course_list as $one_course) {
     $event, $key, $one_course, $score_course, $max_score, array()
   );
 
+  $readable_course_name = ltrim($one_course, "0..9-");
+
   foreach ($course_results as $result) {
     if (!isset($result["si_stick"])) {
       continue;
@@ -203,6 +129,7 @@ foreach ($course_list as $one_course) {
       $teams[$team_key]["members"][$leg_number]["competitor_name"] = $result["competitor_name"];
       $teams[$team_key]["members"][$leg_number]["competitor_path"] = $competitor_path;
       $teams[$team_key]["members"][$leg_number]["dnf"] = (bool)$result["dnf"];
+      $teams[$team_key]["members"][$leg_number]["course"] = $readable_course_name;
     }
   }
 }
@@ -411,7 +338,7 @@ foreach ($teams_by_class as $class => $class_teams) {
       $cell = team_results_html($member["competitor_name"]);
 
       if ($member["completed"]) {
-        $cell .= "<br>" . team_results_html(formatted_time($member["leg_time"]));
+        $cell .= "<br><strong>" . team_results_html(formatted_time($member["leg_time"])) . "</strong>";
       }
       else if ($member["dnf"]) {
         $cell .= "<br>DNF";
@@ -422,6 +349,8 @@ foreach ($teams_by_class as $class => $class_teams) {
       else if (!$member["has_finish"]) {
         $cell .= "<br>Not finished";
       }
+
+      $cell .= "<br>" . $member["course"];
 
       echo "<td>{$cell}</td>";
     }
