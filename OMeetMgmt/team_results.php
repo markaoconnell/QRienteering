@@ -146,9 +146,22 @@ foreach ($teams as $team_key => &$team) {
 
   foreach ($team["members"] as $leg_number => &$member) {
     if ($member["competitor_id"] == "") {
-      $member["start_error"] = "No matching event result for SI unit " . $member["si_stick"];
-      $previous_finish_time = null;
-      continue;
+      $possible_competitor_id = get_stick_xlation($event, $key, $member["si_stick"]);
+      if ($possible_competitor_id != "") {
+        $possible_competitor_path = get_competitor_path($possible_competitor_id, $event, $key);
+	if (file_exists("{$possible_competitor_path}/name")) {
+          $member["competitor_name"] .= file_get_contents("{$possible_competitor_path}/name");
+          $member["competitor_id"] .= $possible_competitor_id;
+	  $member["competitor_path"] .= $possible_competitor_path;
+	  $member["dnf"] = false;
+	  $member["course"] = ltrim(file_get_contents("{$possible_competitor_path}/course"), "0..9-");
+	}
+      }
+      else {
+        $member["start_error"] = "No result yet for SI unit " . $member["si_stick"];
+        $previous_finish_time = null;
+        continue;
+      }
     }
 
     $controls_path = $member["competitor_path"] . "/controls_found";
@@ -161,12 +174,14 @@ foreach ($teams as $team_key => &$team) {
 
     if ($member["start_time"] == 0) {
       if ($leg_number == 1) {
-        $member["start_error"] = "First leg start time needs to be established.";
-        $errors[] = "Team " . $team["team_name"] . " (" . $team["class"] .
-                    "), leg 1: start time needs to be established.";
+        $member["start_error"] = "First leg not yet finished.";
+#        $errors[] = "Team " . $team["team_name"] . " (" . $team["class"] .  "), leg 1: start time needs to be established.";
       }
       else if ($previous_finish_time !== null) {
         $member["start_time"] = $previous_finish_time;
+      }
+      else if ($member["finish_time"] == 0) {
+        $member["start_error"] = "Leg not yet started / finished";
       }
       else {
         $member["start_error"] = "Start time is zero and the previous leg has no finish time.";
